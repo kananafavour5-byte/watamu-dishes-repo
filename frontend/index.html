@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Watamu Dishes — Coastal Kenyan Kitchen in Nanyuki</title>
+    <meta
+      name="description"
+      content="Watamu Dishes brings coastal Kenyan cooking — nyama choma, coconut fish curry, pilau — to Nanyuki. Order online, reserve a table, and pay with M-Pesa."
+    />
+    <meta name="theme-color" content="#0f2419" />
+
+    <!-- Open Graph / social sharing -->
+    <meta property="og:type" content="restaurant.restaurant" />
+    <meta property="og:title" content="Watamu Dishes — Coastal Kenyan Kitchen in Nanyuki" />
+    <meta
+      property="og:description"
+      content="Coastal fire, grown at 6,500 feet. Order online or reserve a table at Watamu Dishes, Nanyuki."
+    />
+    <meta
+      property="og:image"
+      content="https://images.unsplash.com/photo-1552566626-52f8b828add9?w=1200&q=80"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Structured data so search engines understand this is a restaurant,
+         with hours/cuisine/location — improves local search and rich results. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Restaurant",
+        "name": "Watamu Dishes",
+        "servesCuisine": ["Kenyan", "Coastal Kenyan", "Grill"],
+        "priceRange": "KSh 350 - KSh 2,100",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Nanyuki–Nairobi Highway",
+          "addressLocality": "Nanyuki",
+          "addressRegion": "Laikipia County",
+          "addressCountry": "KE"
+        },
+        "telephone": "+254700000000",
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+            "opens": "11:00",
+            "closes": "22:00"
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

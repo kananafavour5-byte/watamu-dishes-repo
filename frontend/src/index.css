@@ -1,0 +1,53 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,400..600&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --color-bark: #0f2419;
+  --color-bark-deep: #08160f;
+  --color-canopy: #16332400;
+  --color-canopy-solid: #163324;
+  --color-ember: #e8641c;
+  --color-ember-light: #ff8a42;
+  --color-cream: #f6f1e2;
+  --color-sage: #a9bfab;
+  --color-sage-dim: #7c9280;
+
+  --font-display: "Fraunces", serif;
+  --font-body: "DM Sans", sans-serif;
+  --font-mono: "Space Mono", monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-bark);
+  color: var(--color-cream);
+  font-family: var(--font-body);
+}
+
+/* Market-stamp price badge: rotated, serrated-edge circular tag */
+.price-stamp {
+  clip-path: polygon(
+    50% 0%, 61% 7%, 75% 2%, 82% 14%, 96% 15%, 96% 29%, 100% 40%,
+    91% 50%, 100% 60%, 96% 71%, 96% 85%, 82% 86%, 75% 98%, 61% 93%,
+    50% 100%, 39% 93%, 25% 98%, 18% 86%, 4% 85%, 4% 71%, 0% 60%,
+    9% 50%, 0% 40%, 4% 29%, 4% 15%, 18% 14%, 25% 2%, 39% 7%
+  );
+}
+
+::selection {
+  background-color: var(--color-ember);
+  color: var(--color-bark-deep);
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
