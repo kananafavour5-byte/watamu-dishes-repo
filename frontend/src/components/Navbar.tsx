@@ -2,7 +2,6 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
-import { CartDrawer } from "./CartDrawer";
 
 const navItems = [
   { to: "/", label: "Home" },
@@ -13,9 +12,9 @@ const navItems = [
 
 export function Navbar() {
   const { user, isStaff, logout } = useAuth();
-  const { itemCount } = useCart();
+  const { itemCount, openDrawer } = useCart();
   const navigate = useNavigate();
-  const [cartOpen, setCartOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const isManager = !!user && ["MANAGER", "OWNER"].includes(user.role);
 
@@ -82,7 +81,7 @@ export function Navbar() {
             </NavLink>
           )}
           <button
-            onClick={() => setCartOpen(true)}
+            onClick={openDrawer}
             aria-label={`Open cart, ${itemCount} items`}
             className="relative rounded-full bg-ember px-5 py-2 font-mono text-xs uppercase tracking-widest text-bark-deep transition-colors hover:bg-ember-light"
           >
@@ -93,9 +92,105 @@ export function Navbar() {
               </span>
             )}
           </button>
+          <button
+            onClick={() => setMobileOpen(!mobileOpen)}
+             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+             aria-expanded={mobileOpen}
+             className="rounded-full border border-cream/20 px-4 py-2 font-mono text-xs uppercase tracking-widest text-sage transition-colors hover:border-ember hover:text-ember lg:hidden"
+             >
+           {mobileOpen ? "Close" : "Menu"}
+          </button>
         </div>
       </div>
-      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
+
+      {mobileOpen && (
+  <nav className="border-t border-cream/10 px-6 py-5 lg:hidden">
+    <div className="flex flex-col gap-5">
+      {navItems.map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          onClick={() => setMobileOpen(false)}
+          className={linkClass}
+        >
+          {item.label}
+        </NavLink>
+      ))}
+
+      {user && !isStaff && (
+        <NavLink
+          to="/account"
+          onClick={() => setMobileOpen(false)}
+          className={linkClass}
+        >
+          Account
+        </NavLink>
+      )}
+
+      {isStaff && (
+        <>
+          <NavLink
+            to="/kitchen"
+            onClick={() => setMobileOpen(false)}
+            className={linkClass}
+          >
+            Kitchen
+          </NavLink>
+
+          <NavLink
+            to="/staff/reservations"
+            onClick={() => setMobileOpen(false)}
+            className={linkClass}
+          >
+            Front of house
+          </NavLink>
+
+          <NavLink
+            to="/admin"
+            onClick={() => setMobileOpen(false)}
+            className={linkClass}
+          >
+            Menu admin
+          </NavLink>
+
+          {isManager && (
+            <NavLink
+              to="/reports"
+              onClick={() => setMobileOpen(false)}
+              className={linkClass}
+            >
+              Reports
+            </NavLink>
+          )}
+        </>
+      )}
+
+      {!user && (
+        <NavLink
+          to="/login"
+          onClick={() => setMobileOpen(false)}
+          className={linkClass}
+        >
+          Staff login
+        </NavLink>
+      )}
+
+      {user && (
+        <button
+          onClick={() => {
+            logout();
+            setMobileOpen(false);
+            navigate("/");
+          }}
+          className="text-left font-mono text-xs uppercase tracking-widest text-sage transition-colors hover:text-ember"
+        >
+          Sign out
+        </button>
+      )}
+    </div>
+  </nav>
+)}
+      
     </header>
   );
 }

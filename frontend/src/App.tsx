@@ -1,5 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import { Navbar } from "./components/Navbar";
+import { CartDrawer } from "./components/CartDrawer";
 import { Footer } from "./components/Footer";
 import { HomePage } from "./pages/HomePage";
 import { MenuPage } from "./pages/MenuPage";
@@ -24,6 +25,7 @@ function App() {
         Skip to content
       </a>
       <Navbar />
+      <CartDrawer />
       <main id="main-content" className="flex-1">
         <Routes>
           <Route path="/" element={<HomePage />} />

@@ -14,6 +14,9 @@ interface CartContextValue {
   lines: CartLine[];
   totalKes: number;
   itemCount: number;
+  isDrawerOpen: boolean;
+  openDrawer: () => void;
+  closeDrawer: () => void;
   addItem: (item: MenuItem, modifiers?: string[]) => void;
   updateQty: (menuItemId: string, qty: number) => void;
   removeItem: (menuItemId: string) => void;
@@ -33,6 +36,10 @@ function readStored(): CartLine[] {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>(readStored());
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  const openDrawer = useCallback(() => setIsDrawerOpen(true), []);
+const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
 
   const persist = useCallback((next: CartLine[]) => {
     localStorage.setItem("watamu_cart", JSON.stringify(next));
@@ -88,7 +95,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const itemCount = useMemo(() => lines.reduce((sum, l) => sum + l.qty, 0), [lines]);
 
   return (
-    <CartContext.Provider value={{ lines, totalKes, itemCount, addItem, updateQty, removeItem, clear }}>
+    <CartContext.Provider value={{ lines, totalKes, itemCount, isDrawerOpen, openDrawer, closeDrawer, addItem, updateQty, removeItem, clear }}>
       {children}
     </CartContext.Provider>
   );
