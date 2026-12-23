@@ -1,17 +1,12 @@
-import Database from "better-sqlite3";
-import { drizzle } from "drizzle-orm/better-sqlite3";
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
 import * as schema from "./schema";
 import path from "path";
 
-// Local dev: SQLite file on disk.
-// Production: point DATABASE_URL at Postgres and swap this file's driver
-// to `drizzle-orm/node-postgres` — the schema.ts table definitions are
-// standard SQL and require no changes to migrate.
-const dbPath = process.env.DATABASE_URL?.replace("file:", "") || path.join(__dirname, "../../dev.db");
+// Local dev: a SQLite file on disk (the default, or DATABASE_URL="file:...").
+// Production: a hosted Turso database, which is SQLite over the network —
+// DATABASE_URL="libsql://..." plus DATABASE_AUTH_TOKEN.
+const url = process.env.DATABASE_URL?.trim() || `file:${path.join(__dirname, "../../dev.db")}`;
 
-const sqlite = new Database(dbPath);
-sqlite.pragma("journal_mode = WAL");
-sqlite.pragma("foreign_keys = ON");
-
-export const db = drizzle(sqlite, { schema });
-export { sqlite };
+export const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN?.trim() || undefined });
+export const db = drizzle(client, { schema });

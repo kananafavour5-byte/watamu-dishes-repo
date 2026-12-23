@@ -25,7 +25,7 @@ to confirm the Redis lock actually prevents a double-booking, not just that the 
 - SMS/email confirmations (mocked, same pattern as M-Pesa)
 - Loyalty points, awarded automatically when an order is completed
 - Manager-only analytics endpoint (revenue, top dishes, no-show rate)
-- SQLite via Drizzle ORM for local dev; one-line driver swap to Postgres for production
+- SQLite via Drizzle ORM: a local file in development, a hosted Turso database in production
   (`src/db/client.ts`)
 
 **Frontend** (`/frontend`) — React + TypeScript + Vite + Tailwind CSS v4
@@ -66,7 +66,8 @@ completed test orders before packaging. Plus the SEO and accessibility pass desc
 ## Running it locally
 
 You'll need the **backend** and the **frontend** running at once. **Redis** is optional locally: without
-it, table holds are kept in the backend's memory. In production (`NODE_ENV=production`) Redis is required.
+it, table holds are kept in the backend's memory. In production, set `REDIS_URL` if you run more than one
+backend instance.
 
 ### 1. Redis (optional locally)
 
@@ -156,11 +157,14 @@ don't need to change).
 
 ## Deploying
 
-The website runs on Vercel and the backend on [Render](https://render.com), set up by `render.yaml`.
+The website runs on Vercel, the backend on [Render](https://render.com) (set up by `render.yaml`), and the
+database on [Turso](https://turso.tech), which is hosted SQLite. All three have free plans.
 
-1. In Render, choose **New → Blueprint** and connect this repository.
-2. Fill in the two values it asks for: `OWNER_EMAIL` and `OWNER_PASSWORD` (at least 12 characters, not the
-   demo password).
+1. In Turso, create a database, then copy its URL (`libsql://…`) and create an auth token for it with
+   read and write access.
+2. In Render, choose **New → Blueprint**, connect this repository, and fill in the values it asks for:
+   - `DATABASE_URL` and `DATABASE_AUTH_TOKEN`: the URL and token from Turso
+   - `OWNER_EMAIL` and `OWNER_PASSWORD`: your owner login (at least 12 characters, not the demo password)
 3. When the service is live, copy its address (`https://….onrender.com`) and check that `/health` answers.
 4. Route the website's API calls to it: in `frontend/vercel.json`, add this as the **first** entry in
    `rewrites`, using your own service's address:
@@ -173,6 +177,9 @@ On every start the backend applies any new migrations in `backend/drizzle`, adds
 tables only if there are none, and sets the owner login from `OWNER_EMAIL` and `OWNER_PASSWORD`. To change
 the owner's password, change it in Render and redeploy. After editing `src/db/schema.ts`, run
 `npm run db:generate` and commit the new migration.
+
+**The free plan sleeps.** After 15 minutes without visitors the backend stops, and the next visitor waits about
+a minute for it to wake. Set `plan: starter` in `render.yaml` to keep it always on (paid).
 
 **It starts in test mode.** While `MPESA_MOCK` is `true`, guests can mark their own orders as paid, so don't
 take real orders until M-Pesa is live (above).
@@ -200,7 +207,7 @@ take real orders until M-Pesa is live (above).
 ## What's left (beyond the original brief's four phases)
 
 Everything in the brief is built. Natural next steps for a real launch:
-- Swap SQLite → Postgres and wire real Redis/M-Pesa/SMS credentials (all one-line-per-service changes,
+- Wire real M-Pesa/SMS credentials (all one-line-per-service changes,
   described above)
 - CMS integration (Sanity/Strapi) so non-technical staff can edit menu copy without a deploy
 - Payment reconciliation job matching M-Pesa receipts against bank settlement reports
