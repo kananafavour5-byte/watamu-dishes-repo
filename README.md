@@ -65,9 +65,10 @@ completed test orders before packaging. Plus the SEO and accessibility pass desc
 
 ## Running it locally
 
-You'll need three things running at once: **Redis**, the **backend**, and the **frontend**.
+You'll need the **backend** and the **frontend** running at once. **Redis** is optional locally: without
+it, table holds are kept in the backend's memory. In production (`NODE_ENV=production`) Redis is required.
 
-### 1. Redis
+### 1. Redis (optional locally)
 
 ```bash
 redis-server
@@ -120,7 +121,7 @@ The frontend proxies `/api/*` to the backend; the WebSocket connects to the back
 
 ## Environment variables
 
-`backend/.env` (already included with safe local defaults):
+`backend/.env` is optional locally and is not committed — these are the defaults:
 
 ```
 DATABASE_URL="file:./dev.db"
@@ -153,9 +154,28 @@ NOTIFY_MOCK=true
 `src/services/notifications.ts` (Africa's Talking for SMS, Resend/SendGrid for email — the call sites
 don't need to change).
 
-**Before deploying anywhere real**, also change `JWT_SECRET` to a long random value and point
-`DATABASE_URL` at a managed Postgres instance, and `REDIS_URL` at a managed Redis instance (e.g. Upstash
-or ElastiCache).
+## Deploying
+
+The website runs on Vercel and the backend on [Render](https://render.com), set up by `render.yaml`.
+
+1. In Render, choose **New → Blueprint** and connect this repository.
+2. Fill in the two values it asks for: `OWNER_EMAIL` and `OWNER_PASSWORD` (at least 12 characters, not the
+   demo password).
+3. When the service is live, copy its address (`https://….onrender.com`) and check that `/health` answers.
+4. Route the website's API calls to it: in `frontend/vercel.json`, add this as the **first** entry in
+   `rewrites`, using your own service's address:
+
+   ```json
+   { "source": "/api/:path*", "destination": "https://YOUR-SERVICE.onrender.com/:path*" }
+   ```
+
+On every start the backend applies any new migrations in `backend/drizzle`, adds the starter dishes and
+tables only if there are none, and sets the owner login from `OWNER_EMAIL` and `OWNER_PASSWORD`. To change
+the owner's password, change it in Render and redeploy. After editing `src/db/schema.ts`, run
+`npm run db:generate` and commit the new migration.
+
+**It starts in test mode.** While `MPESA_MOCK` is `true`, guests can mark their own orders as paid, so don't
+take real orders until M-Pesa is live (above).
 
 ---
 

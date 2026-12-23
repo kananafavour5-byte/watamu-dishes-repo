@@ -1,5 +1,7 @@
 import axios from "axios";
 
+export const SESSION_EXPIRED_EVENT = "watamu:session-expired";
+
 export const api = axios.create({
   baseURL: "/api",
 });
@@ -15,9 +17,9 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
-      localStorage.removeItem("watamu_token");
-      localStorage.removeItem("watamu_user");
+    // A 401 from /auth/login just means a wrong password, not an expired session.
+    if (err.response?.status === 401 && err.config?.url !== "/auth/login") {
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
     return Promise.reject(err);
   }

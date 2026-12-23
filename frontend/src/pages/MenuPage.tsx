@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMenuItems } from "../api/menuItems";
 import { MenuCard } from "../components/MenuCard";
@@ -6,7 +7,9 @@ import { MenuCard } from "../components/MenuCard";
 const categories = ["All", "Starters", "Mains", "Grills", "Vegetarian", "Drinks", "Desserts"] as const;
 
 export function MenuPage() {
-  const [category, setCategory] = useState<(typeof categories)[number]>("All");
+  // The category lives in the URL so the home page can link straight to one.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const category = categories.find((c) => c === searchParams.get("category")) ?? "All";
   const [dietary, setDietary] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
@@ -45,7 +48,7 @@ export function MenuPage() {
           {categories.map((c) => (
             <button
               key={c}
-              onClick={() => setCategory(c)}
+              onClick={() => setSearchParams(c === "All" ? {} : { category: c }, { replace: true })}
               className={`rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-widest transition-colors ${
                 category === c
                   ? "border-ember bg-ember text-bark-deep"

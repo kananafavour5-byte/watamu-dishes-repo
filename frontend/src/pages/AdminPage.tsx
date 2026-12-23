@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -35,6 +35,9 @@ export function AdminPage() {
   const { user, isStaff, logout } = useAuth();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<MenuItemInput>(emptyForm);
+  // Kept as raw text: parsing on every keystroke would eat the commas being typed.
+  const [tagsText, setTagsText] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -46,11 +49,18 @@ export function AdminPage() {
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin-menu-items"] });
 
+  function resetForm() {
+    setEditingId(null);
+    setForm(emptyForm);
+    setTagsText("");
+    setFormError(null);
+  }
+
   const createMutation = useMutation({
     mutationFn: createMenuItem,
     onSuccess: () => {
       invalidate();
-      setForm(emptyForm);
+      resetForm();
     },
     onError: (err: any) => setFormError(err?.response?.data?.error || "Couldn't save the dish."),
   });
@@ -60,8 +70,7 @@ export function AdminPage() {
       updateMenuItem(id, input),
     onSuccess: () => {
       invalidate();
-      setEditingId(null);
-      setForm(emptyForm);
+      resetForm();
     },
     onError: (err: any) => setFormError(err?.response?.data?.error || "Couldn't update the dish."),
   });
@@ -88,6 +97,8 @@ export function AdminPage() {
   }
 
   function startEdit(item: MenuItem) {
+    setFormError(null);
+    setTagsText(item.dietaryTags.join(", "));
     setEditingId(item.id);
     setForm({
       name: item.name,
@@ -98,21 +109,24 @@ export function AdminPage() {
       imageUrl: item.imageUrl,
       isAvailable: item.isAvailable,
     });
-  }
-
-  function cancelEdit() {
-    setEditingId(null);
-    setForm(emptyForm);
-    setFormError(null);
+    // The form sits above a long list, so bring it into view.
+    formRef.current?.scrollIntoView({ block: "start" });
   }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
+    const input = {
+      ...form,
+      dietaryTags: tagsText
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean),
+    };
     if (editingId) {
-      updateMutation.mutate({ id: editingId, input: form });
+      updateMutation.mutate({ id: editingId, input });
     } else {
-      createMutation.mutate(form);
+      createMutation.mutate(input);
     }
   }
 
@@ -139,8 +153,9 @@ export function AdminPage() {
       <div className="mt-12 grid gap-10 lg:grid-cols-[380px_1fr]">
         {/* Form */}
         <form
+          ref={formRef}
           onSubmit={handleSubmit}
-          className="h-fit rounded-2xl border border-cream/10 bg-canopy-solid p-6"
+          className="h-fit scroll-mt-24 rounded-2xl border border-cream/10 bg-canopy-solid p-6"
         >
           <h2 className="font-display text-lg italic text-cream">
             {editingId ? "Edit dish" : "Add a dish"}
@@ -204,16 +219,8 @@ export function AdminPage() {
                 Dietary tags (comma-separated)
               </span>
               <input
-                value={form.dietaryTags.join(", ")}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    dietaryTags: e.target.value
-                      .split(",")
-                      .map((t) => t.trim())
-                      .filter(Boolean),
-                  })
-                }
+                value={tagsText}
+                onChange={(e) => setTagsText(e.target.value)}
                 placeholder="vegan, gluten-free, spicy"
                 className="rounded-lg border border-cream/20 bg-transparent px-3 py-2 text-sm text-cream placeholder:text-sage/40 focus:border-ember focus:outline-none"
               />
@@ -256,7 +263,7 @@ export function AdminPage() {
               {editingId && (
                 <button
                   type="button"
-                  onClick={cancelEdit}
+                  onClick={resetForm}
                   className="rounded-full border border-cream/20 px-5 py-2.5 font-mono text-xs uppercase tracking-widest text-sage hover:border-ember hover:text-ember"
                 >
                   Cancel

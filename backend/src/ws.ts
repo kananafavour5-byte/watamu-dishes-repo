@@ -13,8 +13,10 @@ export function attachOrderSocket(server: Server) {
   console.log("Order WebSocket server attached at /ws/orders");
 }
 
+// The socket is unauthenticated, so events carry ids only; clients fetch the
+// details through the API, which checks who is asking.
 export type OrderEvent =
-  | { type: "order:created"; order: unknown }
+  | { type: "order:created"; orderId: string }
   | { type: "order:status_changed"; orderId: string; status: string }
   | { type: "order:paid"; orderId: string };
 

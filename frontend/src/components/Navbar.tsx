@@ -77,7 +77,7 @@ export function Navbar() {
               to="/login"
               className="hidden font-mono text-xs uppercase tracking-widest text-sage transition-colors hover:text-ember md:inline"
             >
-              Staff login
+              Sign in
             </NavLink>
           )}
           <button
@@ -171,7 +171,7 @@ export function Navbar() {
           onClick={() => setMobileOpen(false)}
           className={linkClass}
         >
-          Staff login
+          Sign in
         </NavLink>
       )}
 

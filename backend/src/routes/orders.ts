@@ -74,8 +74,17 @@ router.post("/", requireAuth, async (req: AuthedRequest, res) => {
 
   for (const line of items) {
     const item = await db.query.menuItems.findFirst({ where: eq(menuItems.id, line.menuItemId) });
-    if (!item) return res.status(400).json({ error: `Menu item ${line.menuItemId} not found` });
-    if (!item.isAvailable) return res.status(400).json({ error: `${item.name} is sold out right now` });
+    // menuItemId lets the client drop the offending line from a stale saved cart.
+    if (!item) {
+      return res
+        .status(400)
+        .json({ error: "A dish in your cart is no longer on the menu", menuItemId: line.menuItemId });
+    }
+    if (!item.isAvailable) {
+      return res
+        .status(400)
+        .json({ error: `${item.name} is sold out right now`, menuItemId: line.menuItemId });
+    }
     priced.push({
       menuItemId: item.id,
       name: item.name,
@@ -98,7 +107,7 @@ router.post("/", requireAuth, async (req: AuthedRequest, res) => {
     })
     .returning();
 
-  broadcastOrderEvent({ type: "order:created", order: { ...order, items: priced } });
+  broadcastOrderEvent({ type: "order:created", orderId: order.id });
 
   // Kick off payment (mock or live, depending on MPESA_MOCK env).
   const stk = await initiateStkPush({ phone, amountKes: totalKes, orderId: order.id });
@@ -182,6 +191,15 @@ router.post("/:id/simulate-payment", requireAuth, async (req: AuthedRequest, res
   }
   const order = await db.query.orders.findFirst({ where: eq(orders.id, (req.params.id as string)) });
   if (!order) return res.status(404).json({ error: "Order not found" });
+  const isStaff = ["STAFF", "MANAGER", "OWNER"].includes(req.user!.role);
+  if (!isStaff && order.userId !== req.user!.sub) {
+    return res.status(403).json({ error: "You don't have access to this order" });
+  }
+  // Only an unpaid, still-pending order can be paid — otherwise a repeat call
+  // would send a finished or cancelled order back to the kitchen.
+  if (order.status !== "PENDING" || order.paymentStatus === "PAID") {
+    return res.status(400).json({ error: "This order is no longer awaiting payment" });
+  }
 
   const [updatedOrder] = await db
     .update(orders)

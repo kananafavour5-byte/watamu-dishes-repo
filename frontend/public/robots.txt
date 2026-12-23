@@ -7,4 +7,4 @@ Disallow: /reports
 Disallow: /account
 Disallow: /checkout
 
-Sitemap: /sitemap.xml
+Sitemap: https://www.watamudishes.co.ke/sitemap.xml

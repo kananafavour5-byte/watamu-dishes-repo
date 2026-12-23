@@ -2,6 +2,7 @@ import { Routes, Route } from "react-router-dom";
 import { Navbar } from "./components/Navbar";
 import { CartDrawer } from "./components/CartDrawer";
 import { Footer } from "./components/Footer";
+import { ScrollToTop } from "./components/ScrollToTop";
 import { HomePage } from "./pages/HomePage";
 import { MenuPage } from "./pages/MenuPage";
 import { LocationPage } from "./pages/LocationPage";
@@ -14,6 +15,7 @@ import { ReservationsPage } from "./pages/ReservationsPage";
 import { AccountPage } from "./pages/AccountPage";
 import { StaffReservationsPage } from "./pages/StaffReservationsPage";
 import { ReportsPage } from "./pages/ReportsPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 
 function App() {
   return (
@@ -24,6 +26,7 @@ function App() {
       >
         Skip to content
       </a>
+      <ScrollToTop />
       <Navbar />
       <CartDrawer />
       <main id="main-content" className="flex-1">
@@ -40,6 +43,7 @@ function App() {
           <Route path="/account" element={<AccountPage />} />
           <Route path="/staff/reservations" element={<StaffReservationsPage />} />
           <Route path="/reports" element={<ReportsPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
       <Footer />

@@ -20,6 +20,17 @@ function slotKey(datetimeIso: string): string {
   return new Date(datetimeIso).toISOString();
 }
 
+async function isTableBooked(tableId: string, slot: string): Promise<boolean> {
+  const existing = await db.query.reservations.findFirst({
+    where: and(
+      eq(reservations.tableId, tableId),
+      eq(reservations.datetime, new Date(slot)),
+      inArray(reservations.status, [...ACTIVE_RESERVATION_STATUSES])
+    ),
+  });
+  return !!existing;
+}
+
 // GET /reservations/availability?datetime=...&partySize=4
 router.get("/availability", async (req, res) => {
   const schema = z.object({
@@ -71,14 +82,28 @@ router.post("/hold", async (req, res) => {
   const table = await db.query.tables.findFirst({ where: eq(tables.id, tableId) });
   if (!table) return res.status(404).json({ error: "Table not found" });
 
-  const hold = await acquireHold(tableId, slot);
+  // The guest's table list may be stale, so re-check the database: the lock only
+  // covers bookings in progress, not ones already completed.
+  const hold = (await isTableBooked(tableId, slot)) ? null : await acquireHold(tableId, slot);
   if (!hold) {
     return res
       .status(409)
-      .json({ error: "Someone else is currently booking this table for that time — try another." });
+      .json({ error: "That table was just taken for that time — try another." });
   }
 
   res.status(201).json({ holdId: hold.holdId, expiresAt: hold.expiresAt, tableId, slot });
+});
+
+// POST /reservations/hold/release — the guest backed out, so free the table now
+// rather than leaving it blocked until the lock expires.
+router.post("/hold/release", async (req, res) => {
+  const schema = z.object({ tableId: z.string(), datetime: z.string().datetime(), holdId: z.string() });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+
+  const { tableId, datetime, holdId } = parsed.data;
+  await releaseHold(tableId, slotKey(datetime), holdId);
+  res.status(204).send();
 });
 
 // POST /reservations — confirm a held table into a real reservation.
@@ -111,6 +136,11 @@ router.post("/", requireAuth, async (req: AuthedRequest, res) => {
     return res.status(400).json({ error: `Table ${table.label} only seats ${table.capacity}` });
   }
 
+  if (await isTableBooked(tableId, slot)) {
+    await releaseHold(tableId, slot, holdId);
+    return res.status(409).json({ error: "That table was just taken for that time — try another." });
+  }
+
   const [reservation] = await db
     .insert(reservations)
     .values({
@@ -126,7 +156,11 @@ router.post("/", requireAuth, async (req: AuthedRequest, res) => {
   // The DB row now exists, so the Redis hold has done its job — release it.
   await releaseHold(tableId, slot, holdId);
 
-  const when = new Date(slot).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" });
+  const when = new Date(slot).toLocaleString("en-KE", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Africa/Nairobi", // the server itself may well run in UTC
+  });
   await sendSms(
     phone,
     `Watamu Dishes: your table for ${partySize} on ${when} is booked (Table ${table.label}). See you then!`

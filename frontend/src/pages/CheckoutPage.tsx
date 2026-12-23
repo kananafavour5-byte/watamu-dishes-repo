@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
+import { GuestDetails, authenticateGuest, emptyGuestDetails } from "../components/GuestDetails";
 import { createOrder } from "../api/orders";
 import type { FulfillmentType } from "../types/order";
 
@@ -12,12 +13,11 @@ const fulfillmentOptions: { value: FulfillmentType; label: string }[] = [
 ];
 
 export function CheckoutPage() {
-  const { lines, totalKes, clear } = useCart();
-  const { user, register } = useAuth();
+  const { lines, totalKes, clear, removeItem } = useCart();
+  const { user, login, register } = useAuth();
   const navigate = useNavigate();
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [guest, setGuest] = useState(emptyGuestDetails);
   const [phone, setPhone] = useState("");
   const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>("PICKUP");
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +28,7 @@ export function CheckoutPage() {
       <div className="mx-auto max-w-lg px-6 py-24 text-center">
         <p className="font-display text-2xl italic text-cream">Your cart is empty</p>
         <p className="mt-3 text-sage">Add a few dishes from the menu before checking out.</p>
+        {error && <p className="mt-3 text-sm text-ember">{error}</p>}
       </div>
     );
   }
@@ -37,12 +38,9 @@ export function CheckoutPage() {
     setError(null);
     setSubmitting(true);
     try {
-      // Guests are registered on the fly so every order is tied to an account
-      // (order history, loyalty points) without a separate signup step.
-      if (!user) {
-        const tempPassword = crypto.randomUUID();
-        await register(name, email, tempPassword, phone);
-      }
+      // Every order is tied to an account (order history, loyalty points), so
+      // guests register or sign in as part of checkout.
+      if (!user) await authenticateGuest(guest, phone, { login, register });
 
       const { order } = await createOrder({
         items: lines.map((l) => ({ menuItemId: l.menuItemId, qty: l.qty, modifiers: l.modifiers })),
@@ -53,7 +51,15 @@ export function CheckoutPage() {
       clear();
       navigate(`/orders/${order.id}`);
     } catch (err: any) {
-      setError(err?.response?.data?.error || "Couldn't place the order. Please try again.");
+      const data = err?.response?.data;
+      const staleLine = lines.find((l) => l.menuItemId === data?.menuItemId);
+      if (staleLine) {
+        // The saved cart can outlive a dish; drop it so the rest can still be ordered.
+        removeItem(staleLine.menuItemId);
+        setError(`${staleLine.name} isn't available any more, so we removed it from your cart.`);
+      } else {
+        setError(data?.error || "Couldn't place the order. Please try again.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -80,29 +86,7 @@ export function CheckoutPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-5">
-        {!user && (
-          <>
-            <label className="flex flex-col gap-2">
-              <span className="font-mono text-[10px] uppercase tracking-widest text-sage">Full name</span>
-              <input
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="rounded-lg border border-cream/20 bg-transparent px-4 py-2.5 text-cream focus:border-ember focus:outline-none"
-              />
-            </label>
-            <label className="flex flex-col gap-2">
-              <span className="font-mono text-[10px] uppercase tracking-widest text-sage">Email</span>
-              <input
-                required
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="rounded-lg border border-cream/20 bg-transparent px-4 py-2.5 text-cream focus:border-ember focus:outline-none"
-              />
-            </label>
-          </>
-        )}
+        {!user && <GuestDetails value={guest} onChange={setGuest} />}
 
         <label className="flex flex-col gap-2">
           <span className="font-mono text-[10px] uppercase tracking-widest text-sage">

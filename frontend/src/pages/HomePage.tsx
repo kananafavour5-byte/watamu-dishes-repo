@@ -25,11 +25,11 @@ export function HomePage() {
       <section className="relative flex min-h-[88vh] items-end overflow-hidden">
         <img
           src="https://images.unsplash.com/photo-1552566626-52f8b828add9?w=1800&q=80"
-          alt="Grilled coastal Kenyan dish plated with fresh herbs"
+          alt="The dining room, with an open grill kitchen behind the tables"
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-bark-deep via-bark-deep/60 to-bark-deep/20" />
-        <div className="relative mx-auto max-w-6xl px-6 pb-20 pt-40">
+        <div className="relative mx-auto w-full max-w-6xl px-6 pb-20 pt-40">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-ember">
             Nanyuki, Kenya — Coastal Kitchen
           </p>
@@ -78,7 +78,7 @@ export function HomePage() {
           {categories.map((cat) => (
             <Link
               key={cat.name}
-              to="/menu"
+              to={`/menu?category=${cat.name}`}
               className="group relative h-80 overflow-hidden rounded-2xl border border-cream/10"
             >
               <img

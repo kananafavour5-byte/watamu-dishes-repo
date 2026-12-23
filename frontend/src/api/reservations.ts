@@ -13,6 +13,14 @@ export async function holdTable(tableId: string, datetime: string) {
   return data;
 }
 
+export async function releaseTableHold(hold: TableHold) {
+  await api.post("/reservations/hold/release", {
+    tableId: hold.tableId,
+    datetime: hold.slot,
+    holdId: hold.holdId,
+  });
+}
+
 export async function createReservation(input: {
   tableId: string;
   datetime: string;
