@@ -4,34 +4,27 @@ services:
     name: watamu-dishes-api
     runtime: node
     region: frankfurt # closest Render region to Kenya
-    plan: starter # disks aren't available on the free plan
+    plan: free # sleeps after 15 minutes without visitors; "starter" is always on
     rootDir: backend
     # Dev dependencies include the TypeScript compiler, which the build needs.
     buildCommand: npm ci --include=dev && npm run build
-    # The disk is only mounted at runtime, so the database is set up on start.
     startCommand: npm run setup && npm start
     healthCheckPath: /health
-    disk:
-      name: watamu-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: 22.24.0
       - key: NODE_ENV
         value: production
-      - key: DATABASE_URL
-        value: file:/var/data/watamu.db
       - key: CORS_ORIGIN
         value: https://watamu-dishes.vercel.app
       - key: JWT_SECRET
         generateValue: true
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: watamu-dishes-redis
-          property: connectionString
-      # Render asks for these two when the Blueprint is created.
+      # Render asks for these four when the Blueprint is created. The first two
+      # come from a free Turso database (see "Deploying" in the README).
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_AUTH_TOKEN
+        sync: false
       - key: OWNER_EMAIL
         sync: false
       - key: OWNER_PASSWORD
@@ -43,10 +36,3 @@ services:
         value: "true"
       - key: NOTIFY_MOCK
         value: "true"
-
-  - type: keyvalue
-    name: watamu-dishes-redis
-    region: frankfurt
-    plan: free # only holds 3-minute table locks, so nothing needs to persist
-    maxmemoryPolicy: noeviction
-    ipAllowList: [] # internal connections only

@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import type Redis from "ioredis";
 import { redis } from "../redis/client";
 
 // Prevents two guests from both completing a booking for the same table and
@@ -19,13 +20,16 @@ import { redis } from "../redis/client";
 
 const HOLD_TTL_MS = 3 * 60 * 1000; // 3 minutes to complete checkout
 
-// Local dev without Redis running: keep holds in this process instead, so
-// reservations still work. Never used in production, where several API
-// instances must share the same locks.
+// Without Redis, holds are kept in this process. That is enough for a single API
+// instance (local dev, or one small server). To run several instances, set
+// REDIS_URL so they share locks: once it is set in production, an outage is an
+// error rather than a silent switch to per-instance locks.
 const memoryHolds = new Map<string, TableHold>();
 
-function useMemory(): boolean {
-  return process.env.NODE_ENV !== "production" && redis.status !== "ready";
+function sharedRedis(): Redis | null {
+  if (!redis) return null;
+  if (process.env.NODE_ENV !== "production" && redis.status !== "ready") return null;
+  return redis;
 }
 
 function readMemoryHold(key: string): TableHold | undefined {
@@ -48,7 +52,8 @@ export interface TableHold {
 
 export async function acquireHold(tableId: string, slot: string): Promise<TableHold | null> {
   const holdId = randomUUID();
-  if (useMemory()) {
+  const redis = sharedRedis();
+  if (!redis) {
     const key = holdKey(tableId, slot);
     if (readMemoryHold(key)) return null;
     const hold = { holdId, expiresAt: Date.now() + HOLD_TTL_MS };
@@ -61,13 +66,15 @@ export async function acquireHold(tableId: string, slot: string): Promise<TableH
 }
 
 export async function verifyHold(tableId: string, slot: string, holdId: string): Promise<boolean> {
-  if (useMemory()) return readMemoryHold(holdKey(tableId, slot))?.holdId === holdId;
+  const redis = sharedRedis();
+  if (!redis) return readMemoryHold(holdKey(tableId, slot))?.holdId === holdId;
   const value = await redis.get(holdKey(tableId, slot));
   return value === holdId;
 }
 
 export async function releaseHold(tableId: string, slot: string, holdId: string): Promise<void> {
-  if (useMemory()) {
+  const redis = sharedRedis();
+  if (!redis) {
     const key = holdKey(tableId, slot);
     if (readMemoryHold(key)?.holdId === holdId) memoryHolds.delete(key);
     return;
@@ -80,8 +87,9 @@ export async function releaseHold(tableId: string, slot: string, holdId: string)
 
 export async function listHeldTableIdsForSlot(slot: string): Promise<string[]> {
   const prefix = `table-hold:${slot}:`;
-  const keys = useMemory()
-    ? [...memoryHolds.keys()].filter((k) => k.startsWith(prefix) && readMemoryHold(k))
-    : await redis.keys(`${prefix}*`);
+  const redis = sharedRedis();
+  const keys = redis
+    ? await redis.keys(`${prefix}*`)
+    : [...memoryHolds.keys()].filter((k) => k.startsWith(prefix) && readMemoryHold(k));
   return keys.map((k) => k.split(":").pop()!);
 }

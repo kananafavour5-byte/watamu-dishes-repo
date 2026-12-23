@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { db, sqlite } from "./client";
+import { db, client } from "./client";
 import { menuItems, users, tables } from "./schema";
 import { starterMenu, starterTables } from "./starterData";
 import { hashPassword } from "../utils/auth";
@@ -14,9 +14,9 @@ async function seed() {
   // Safe to re-run: orders keep their own copy of each dish, so the menu can be
   // replaced outright. Tables are referenced by reservations, so existing ones
   // are kept instead of deleted.
-  db.transaction((tx) => {
-    tx.delete(menuItems).run();
-    tx.insert(menuItems).values(starterMenu).run();
+  await db.transaction(async (tx) => {
+    await tx.delete(menuItems);
+    await tx.insert(menuItems).values(starterMenu);
   });
   console.log(`Inserted ${starterMenu.length} menu items.`);
 
@@ -38,11 +38,11 @@ async function seed() {
   }
 
   console.log("Seed complete.");
-  sqlite.close();
+  client.close();
 }
 
 seed().catch((err) => {
   console.error(err);
-  sqlite.close();
+  client.close();
   process.exit(1);
 });
