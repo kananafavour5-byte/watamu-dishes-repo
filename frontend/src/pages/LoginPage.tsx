@@ -76,10 +76,6 @@ export function LoginPage() {
           </Link>
           .
         </p>
-
-        <p className="text-xs text-sage/60">
-          Demo owner account: owner@watamudishes.co.ke / ChangeMe123!
-        </p>
       </form>
     </div>
   );

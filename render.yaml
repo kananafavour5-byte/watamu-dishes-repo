@@ -1,0 +1,52 @@
+# Render Blueprint for the Watamu Dishes backend. The website itself is on Vercel.
+services:
+  - type: web
+    name: watamu-dishes-api
+    runtime: node
+    region: frankfurt # closest Render region to Kenya
+    plan: starter # disks aren't available on the free plan
+    rootDir: backend
+    # Dev dependencies include the TypeScript compiler, which the build needs.
+    buildCommand: npm ci --include=dev && npm run build
+    # The disk is only mounted at runtime, so the database is set up on start.
+    startCommand: npm run setup && npm start
+    healthCheckPath: /health
+    disk:
+      name: watamu-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: file:/var/data/watamu.db
+      - key: CORS_ORIGIN
+        value: https://watamu-dishes.vercel.app
+      - key: JWT_SECRET
+        generateValue: true
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: watamu-dishes-redis
+          property: connectionString
+      # Render asks for these two when the Blueprint is created.
+      - key: OWNER_EMAIL
+        sync: false
+      - key: OWNER_PASSWORD
+        sync: false
+      # TEST MODE: guests can mark their own orders as paid, and no SMS or email
+      # is sent. Don't take real orders until MPESA_MOCK is "false" and the
+      # MPESA_* values in the README are set.
+      - key: MPESA_MOCK
+        value: "true"
+      - key: NOTIFY_MOCK
+        value: "true"
+
+  - type: keyvalue
+    name: watamu-dishes-redis
+    region: frankfurt
+    plan: free # only holds 3-minute table locks, so nothing needs to persist
+    maxmemoryPolicy: noeviction
+    ipAllowList: [] # internal connections only

@@ -107,7 +107,7 @@ router.post("/", requireAuth, async (req: AuthedRequest, res) => {
     })
     .returning();
 
-  broadcastOrderEvent({ type: "order:created", order: { ...order, items: priced } });
+  broadcastOrderEvent({ type: "order:created", orderId: order.id });
 
   // Kick off payment (mock or live, depending on MPESA_MOCK env).
   const stk = await initiateStkPush({ phone, amountKes: totalKes, orderId: order.id });
