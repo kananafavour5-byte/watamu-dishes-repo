@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../context/AuthContext";
 import { fetchOrder, simulatePayment, orderSocketUrl } from "../api/orders";
 import type { OrderStatus } from "../types/order";
 
@@ -17,14 +18,18 @@ const statusCopy: Record<OrderStatus, string> = {
 
 export function OrderStatusPage() {
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [simulating, setSimulating] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
 
-  const { data: order, isLoading } = useQuery({
+  const { data: order, isError } = useQuery({
     queryKey: ["order", id],
     queryFn: () => fetchOrder(id!),
-    enabled: !!id,
+    enabled: !!id && !!user,
+    // Fallback in case a live socket update is missed.
+    refetchInterval: (query) =>
+      ["COMPLETED", "CANCELLED"].includes(query.state.data?.status ?? "") ? false : 10000,
   });
 
   useEffect(() => {
@@ -56,7 +61,24 @@ export function OrderStatusPage() {
     }
   }
 
-  if (isLoading || !order) {
+  if (!user) return <Navigate to="/login" replace state={{ from: `/orders/${id}` }} />;
+
+  if (isError && !order) {
+    return (
+      <div className="mx-auto max-w-lg px-6 py-24 text-center">
+        <p className="font-display text-2xl italic text-cream">We couldn't load this order</p>
+        <p className="mt-3 text-sage">
+          It may belong to another account. Check{" "}
+          <Link to="/account" className="text-ember underline underline-offset-4">
+            your orders
+          </Link>
+          .
+        </p>
+      </div>
+    );
+  }
+
+  if (!order) {
     return <p className="px-6 py-24 text-center text-sage">Loading order…</p>;
   }
 
@@ -116,7 +138,7 @@ export function OrderStatusPage() {
         )}
       </div>
 
-      {order.paymentStatus === "PENDING" && (
+      {order.status === "PENDING" && order.paymentStatus === "PENDING" && (
         <div className="mt-8 rounded-2xl border border-ember/40 bg-ember/10 p-6 text-center">
           <p className="text-sm text-cream">
             Check your phone for the M-Pesa STK Push prompt and enter your PIN to pay.

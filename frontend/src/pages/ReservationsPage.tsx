@@ -1,17 +1,32 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { checkAvailability, holdTable, createReservation } from "../api/reservations";
+import { GuestDetails, authenticateGuest, emptyGuestDetails } from "../components/GuestDetails";
+import {
+  checkAvailability,
+  holdTable,
+  releaseTableHold,
+  createReservation,
+} from "../api/reservations";
 import type { AvailableTable, TableHold } from "../types/reservation";
+
+// Bookings are always in the restaurant's own time, wherever the guest is.
+// Kenya is UTC+3 all year round.
+const RESTAURANT_TZ = "Africa/Nairobi";
+const RESTAURANT_UTC_OFFSET = "+03:00";
 
 function nextDays(count: number): { label: string; value: string }[] {
   const out = [];
   for (let i = 1; i <= count; i++) {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
+    const d = new Date(Date.now() + i * 24 * 60 * 60 * 1000);
     out.push({
-      label: d.toLocaleDateString("en-KE", { weekday: "short", month: "short", day: "numeric" }),
-      value: d.toISOString().slice(0, 10),
+      label: d.toLocaleDateString("en-KE", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        timeZone: RESTAURANT_TZ,
+      }),
+      value: d.toLocaleDateString("en-CA", { timeZone: RESTAURANT_TZ }), // YYYY-MM-DD
     });
   }
   return out;
@@ -22,7 +37,7 @@ const timeSlots = ["11:00", "12:30", "14:00", "18:00", "19:00", "19:30", "20:00"
 type Step = "pick" | "confirm" | "done";
 
 export function ReservationsPage() {
-  const { user, register } = useAuth();
+  const { user, login, register } = useAuth();
   const navigate = useNavigate();
 
   const [date, setDate] = useState(nextDays(14)[0].value);
@@ -35,14 +50,16 @@ export function ReservationsPage() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [step, setStep] = useState<Step>("pick");
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [guest, setGuest] = useState(emptyGuestDetails);
   const [phone, setPhone] = useState("");
   const [specialRequests, setSpecialRequests] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const datetime = useMemo(() => new Date(`${date}T${time}:00`).toISOString(), [date, time]);
+  const datetime = useMemo(
+    () => new Date(`${date}T${time}:00${RESTAURANT_UTC_OFFSET}`).toISOString(),
+    [date, time]
+  );
 
   async function loadAvailability() {
     setLoadingAvailability(true);
@@ -59,7 +76,7 @@ export function ReservationsPage() {
   }
 
   useEffect(() => {
-    if (!hold) return;
+    if (!hold || step !== "confirm") return;
     const interval = setInterval(() => {
       const remaining = Math.max(0, Math.round((hold.expiresAt - Date.now()) / 1000));
       setSecondsLeft(remaining);
@@ -70,7 +87,7 @@ export function ReservationsPage() {
       }
     }, 1000);
     return () => clearInterval(interval);
-  }, [hold]);
+  }, [hold, step]);
 
   async function handleSelectTable(table: AvailableTable) {
     setError(null);
@@ -85,15 +102,20 @@ export function ReservationsPage() {
     }
   }
 
+  async function handleBack() {
+    if (hold) await releaseTableHold(hold).catch(() => {}); // it expires by itself anyway
+    setHold(null);
+    setStep("pick");
+    loadAvailability();
+  }
+
   async function handleConfirm(e: FormEvent) {
     e.preventDefault();
     if (!hold) return;
     setError(null);
     setSubmitting(true);
     try {
-      if (!user) {
-        await register(name, email, crypto.randomUUID(), phone);
-      }
+      if (!user) await authenticateGuest(guest, phone, { login, register });
       await createReservation({
         tableId: hold.tableId,
         datetime: hold.slot,
@@ -116,8 +138,13 @@ export function ReservationsPage() {
         <p className="font-mono text-xs uppercase tracking-[0.3em] text-ember">Confirmed</p>
         <h1 className="mt-4 font-display text-4xl italic text-cream">See you soon.</h1>
         <p className="mt-4 text-sage">
-          Table {hold?.table.label} is booked for {partySize}{" "}
-          {new Date(datetime).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}. A
+          Table {hold?.table.label} is booked for {partySize} on{" "}
+          {new Date(datetime).toLocaleString("en-KE", {
+            dateStyle: "medium",
+            timeStyle: "short",
+            timeZone: RESTAURANT_TZ,
+          })}
+          . A
           confirmation has been sent to your phone and email.
         </p>
         <button
@@ -240,33 +267,7 @@ export function ReservationsPage() {
           </div>
 
           <form onSubmit={handleConfirm} className="mt-6 flex flex-col gap-4">
-            {!user && (
-              <>
-                <label className="flex flex-col gap-2">
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-sage">
-                    Full name
-                  </span>
-                  <input
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="rounded-lg border border-cream/20 bg-transparent px-4 py-2.5 text-cream focus:border-ember focus:outline-none"
-                  />
-                </label>
-                <label className="flex flex-col gap-2">
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-sage">
-                    Email
-                  </span>
-                  <input
-                    required
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="rounded-lg border border-cream/20 bg-transparent px-4 py-2.5 text-cream focus:border-ember focus:outline-none"
-                  />
-                </label>
-              </>
-            )}
+            {!user && <GuestDetails value={guest} onChange={setGuest} />}
             <label className="flex flex-col gap-2">
               <span className="font-mono text-[10px] uppercase tracking-widest text-sage">
                 Phone (for SMS confirmation)
@@ -305,10 +306,7 @@ export function ReservationsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setHold(null);
-                  setStep("pick");
-                }}
+                onClick={handleBack}
                 className="rounded-full border border-cream/20 px-6 py-3 font-mono text-xs uppercase tracking-widest text-sage hover:border-ember hover:text-ember"
               >
                 Back

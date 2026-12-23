@@ -7,15 +7,18 @@ export function MenuCard({ item, rotate }: { item: MenuItem; rotate: number }) {
 
   return (
     <article className="group relative overflow-hidden rounded-2xl border border-cream/10 bg-canopy-solid">
-      <div className="relative h-56 overflow-hidden">
-        <img
-          src={item.imageUrl}
-          alt={item.name}
-          loading="lazy"
-          className={`h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 ${
-            item.isAvailable ? "" : "grayscale"
-          }`}
-        />
+      <div className="relative">
+        {/* Only the photo is clipped, so the price stamp can hang over its edge. */}
+        <div className="h-56 overflow-hidden">
+          <img
+            src={item.imageUrl}
+            alt={item.name}
+            loading="lazy"
+            className={`h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 ${
+              item.isAvailable ? "" : "grayscale"
+            }`}
+          />
+        </div>
         <div className="absolute -bottom-6 right-4">
           <PriceStamp priceKes={item.priceKes} rotate={rotate} />
         </div>

@@ -39,10 +39,21 @@ export function LocationPage() {
           </a>
         </div>
 
-        <div className="flex h-80 items-center justify-center rounded-2xl border border-cream/10 bg-canopy-solid md:h-full">
-          <p className="px-6 text-center font-mono text-xs uppercase tracking-widest text-sage/60">
-            Map coming soon!
-          </p>
+        <div className="flex h-80 flex-col overflow-hidden rounded-2xl border border-cream/10 bg-canopy-solid md:h-full">
+          <iframe
+            title="Map of Nanyuki, Kenya"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=37.04%2C-0.02%2C37.11%2C0.04&layer=mapnik"
+            loading="lazy"
+            className="w-full flex-1 border-0"
+          />
+          <a
+            href="https://www.google.com/maps/search/?api=1&query=Watamu%20Dishes%2C%20Nanyuki%E2%80%93Nairobi%20Highway%2C%20Nanyuki"
+            target="_blank"
+            rel="noreferrer"
+            className="px-6 py-4 text-center font-mono text-xs uppercase tracking-widest text-ember hover:text-ember-light"
+          >
+            Open in Google Maps
+          </a>
         </div>
       </div>
     </div>

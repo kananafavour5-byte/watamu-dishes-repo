@@ -61,7 +61,7 @@ export function ReportsPage() {
               ) : (
                 <div className="mt-6 flex h-40 items-end gap-1.5">
                   {data.revenueByDay.map((d) => (
-                    <div key={d.day} className="group relative flex-1">
+                    <div key={d.day} className="group relative flex h-full max-w-16 flex-1 items-end">
                       <div
                         className="w-full rounded-t bg-ember/70 transition-colors group-hover:bg-ember"
                         style={{ height: `${Math.max(4, (d.revenueKes / maxRevenue) * 100)}%` }}

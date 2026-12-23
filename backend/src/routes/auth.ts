@@ -24,7 +24,15 @@ router.post("/register", async (req, res) => {
 
   const existing = await db.query.users.findFirst({ where: eq(users.email, email) });
   if (existing) {
-    return res.status(409).json({ error: "An account with this email already exists" });
+    return res.status(409).json({ error: "An account with this email already exists — sign in instead" });
+  }
+  if (phone) {
+    const phoneTaken = await db.query.users.findFirst({ where: eq(users.phone, phone) });
+    if (phoneTaken) {
+      return res
+        .status(409)
+        .json({ error: "An account with this phone number already exists — sign in instead" });
+    }
   }
 
   const passwordHash = await hashPassword(password);

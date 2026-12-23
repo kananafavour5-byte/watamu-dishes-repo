@@ -76,7 +76,11 @@ export function StaffReservationsPage() {
           >
             <div className="min-w-[200px]">
               <p className="font-display italic text-cream">
-                {new Date(r.datetime).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}
+                {new Date(r.datetime).toLocaleString("en-KE", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                  timeZone: "Africa/Nairobi",
+                })}
               </p>
               <p className="font-mono text-xs text-sage">Party of {r.partySize}</p>
             </div>
@@ -113,7 +117,10 @@ export function StaffReservationsPage() {
                 className="flex items-center justify-between rounded-lg border border-cream/5 px-4 py-2 text-sm text-sage/70"
               >
                 <span>
-                  {new Date(r.datetime).toLocaleDateString("en-KE", { dateStyle: "medium" })} · Party of{" "}
+                  {new Date(r.datetime).toLocaleDateString("en-KE", {
+                    dateStyle: "medium",
+                    timeZone: "Africa/Nairobi",
+                  })} · Party of{" "}
                   {r.partySize}
                 </span>
                 <span className={`font-mono text-[10px] uppercase ${statusColors[r.status]}`}>

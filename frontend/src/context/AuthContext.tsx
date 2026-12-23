@@ -1,11 +1,13 @@
-import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { AuthUser } from "../types";
 import * as authApi from "../api/auth";
+import { SESSION_EXPIRED_EVENT } from "../api/client";
 
-interface AuthContextValue {
+export interface AuthContextValue {
   user: AuthUser | null;
   isStaff: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthUser>;
   register: (name: string, email: string, password: string, phone?: string) => Promise<void>;
   logout: () => void;
 }
@@ -24,6 +26,7 @@ function readStoredUser(): AuthUser | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(readStoredUser());
+  const queryClient = useQueryClient();
 
   const persist = useCallback((token: string, user: AuthUser) => {
     localStorage.setItem("watamu_token", token);
@@ -35,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string) => {
       const data = await authApi.login(email, password);
       persist(data.token, data.user);
+      return data.user;
     },
     [persist]
   );
@@ -51,7 +55,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("watamu_token");
     localStorage.removeItem("watamu_user");
     setUser(null);
-  }, []);
+    // Don't leave this person's orders cached for whoever signs in next.
+    queryClient.clear();
+  }, [queryClient]);
+
+  useEffect(() => {
+    window.addEventListener(SESSION_EXPIRED_EVENT, logout);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, logout);
+  }, [logout]);
 
   const isStaff = !!user && ["STAFF", "MANAGER", "OWNER"].includes(user.role);
 

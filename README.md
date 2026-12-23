@@ -65,9 +65,10 @@ completed test orders before packaging. Plus the SEO and accessibility pass desc
 
 ## Running it locally
 
-You'll need three things running at once: **Redis**, the **backend**, and the **frontend**.
+You'll need the **backend** and the **frontend** running at once. **Redis** is optional locally: without
+it, table holds are kept in the backend's memory. In production (`NODE_ENV=production`) Redis is required.
 
-### 1. Redis
+### 1. Redis (optional locally)
 
 ```bash
 redis-server
@@ -120,7 +121,7 @@ The frontend proxies `/api/*` to the backend; the WebSocket connects to the back
 
 ## Environment variables
 
-`backend/.env` (already included with safe local defaults):
+`backend/.env` is optional locally and is not committed — these are the defaults:
 
 ```
 DATABASE_URL="file:./dev.db"
